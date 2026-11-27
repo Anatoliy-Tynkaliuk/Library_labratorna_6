@@ -1,0 +1,197 @@
+﻿@page "/books/create"
+
+@rendermode InteractiveServer
+
+@inject BooksGrpc.BooksGrpcClient BooksClient
+@inject AuthorsGrpc.AuthorsGrpcClient AuthorsClient
+@inject NavigationManager Navigation
+
+<PageTitle>Add book</PageTitle>
+
+<h2 class="mb-4">
+    Add book
+</h2>
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+<div class="card shadow-sm">
+
+    <div class="card-body">
+
+        <EditForm Model="BookModel"
+                  OnSubmit="SaveAsync">
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Title
+                </label>
+
+                <InputText
+                    @bind-Value="BookModel.Title"
+                    class="form-control" />
+
+            </div>
+
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Price
+                </label>
+
+                <InputNumber
+                    @bind-Value="BookModel.Price"
+                    class="form-control" />
+
+            </div>
+
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Authors
+                </label>
+
+
+                @foreach (var author in Authors)
+                {
+                    <div class="form-check">
+
+                        <input type="checkbox"
+                               class="form-check-input"
+                               checked="@SelectedAuthorIds.Contains(author.Id)"
+                               @onchange="e => ChangeAuthor(author.Id, e)" />
+
+                        <label class="form-check-label">
+
+                            @author.LastName
+                            @author.FirstName
+                            @author.MiddleName
+
+                        </label>
+
+                    </div>
+                }
+
+            </div>
+
+
+            <button type="submit"
+                    class="btn btn-success">
+
+                Create
+
+            </button>
+
+            <a href="/books"
+               class="btn btn-secondary ms-2">
+
+                Back
+
+            </a>
+
+        </EditForm>
+
+    </div>
+
+</div>
+
+
+@code {
+
+    private BookMessage BookModel =
+        new();
+
+
+    private List<AuthorMessage> Authors =
+        new();
+
+
+    private HashSet<int> SelectedAuthorIds =
+        new();
+
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result =
+                await AuthorsClient.GetAllAsync(
+                    new EmptyRequest()
+                );
+
+
+            Authors =
+                result.Authors.ToList();
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+
+
+    private void ChangeAuthor(
+        int authorId,
+        ChangeEventArgs e)
+    {
+        bool selected =
+            e.Value?.ToString()?.ToLower() == "true";
+
+
+        if (selected)
+        {
+            SelectedAuthorIds.Add(
+                authorId
+            );
+        }
+        else
+        {
+            SelectedAuthorIds.Remove(
+                authorId
+            );
+        }
+    }
+
+
+    private async Task SaveAsync()
+    {
+        ErrorMessage = null;
+
+
+        try
+        {
+            BookModel.AuthorIds.Clear();
+
+
+            BookModel.AuthorIds.AddRange(
+                SelectedAuthorIds
+            );
+
+
+            await BooksClient.CreateAsync(
+                BookModel
+            );
+
+
+            Navigation.NavigateTo(
+                "/books"
+            );
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}

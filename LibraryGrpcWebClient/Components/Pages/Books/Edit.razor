@@ -1,0 +1,229 @@
+﻿@page "/books/edit/{Id:int}"
+
+@rendermode InteractiveServer
+
+@inject BooksGrpc.BooksGrpcClient BooksClient
+@inject AuthorsGrpc.AuthorsGrpcClient AuthorsClient
+@inject NavigationManager Navigation
+
+<PageTitle>Edit book</PageTitle>
+
+<h2 class="mb-4">
+    Edit book
+</h2>
+
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+
+@if (BookModel == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <EditForm Model="BookModel"
+                      OnSubmit="SaveAsync">
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Title
+                    </label>
+
+                    <InputText
+                        @bind-Value="BookModel.Title"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Price
+                    </label>
+
+                    <InputNumber
+                        @bind-Value="BookModel.Price"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Authors
+                    </label>
+
+
+                    @foreach (var author in Authors)
+                    {
+                        <div class="form-check">
+
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   checked="@SelectedAuthorIds.Contains(author.Id)"
+                                   @onchange="e => ChangeAuthor(author.Id, e)" />
+
+                            <label class="form-check-label">
+
+                                @author.LastName
+                                @author.FirstName
+                                @author.MiddleName
+
+                            </label>
+
+                        </div>
+                    }
+
+                </div>
+
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Save
+
+                </button>
+
+                <a href="/books"
+                   class="btn btn-secondary ms-2">
+
+                    Back
+
+                </a>
+
+            </EditForm>
+
+        </div>
+
+    </div>
+}
+
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+
+    private BookMessage? BookModel;
+
+
+    private List<AuthorMessage> Authors =
+        new();
+
+
+    private HashSet<int> SelectedAuthorIds =
+        new();
+
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            BookModel =
+                await BooksClient.GetByIdAsync(
+                    new IdRequest
+                    {
+                        Id = Id
+                    }
+                );
+
+
+            SelectedAuthorIds =
+                BookModel.AuthorIds
+                    .ToHashSet();
+
+
+            var authorsResult =
+                await AuthorsClient.GetAllAsync(
+                    new EmptyRequest()
+                );
+
+
+            Authors =
+                authorsResult.Authors.ToList();
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+
+
+    private void ChangeAuthor(
+        int authorId,
+        ChangeEventArgs e)
+    {
+        bool selected =
+            e.Value is bool value && value;
+
+
+        if (selected)
+        {
+            SelectedAuthorIds.Add(
+                authorId
+            );
+        }
+        else
+        {
+            SelectedAuthorIds.Remove(
+                authorId
+            );
+        }
+    }
+
+
+    private async Task SaveAsync()
+    {
+        if (BookModel == null)
+        {
+            return;
+        }
+
+
+        ErrorMessage = null;
+
+
+        try
+        {
+            BookModel.AuthorIds.Clear();
+
+
+            BookModel.AuthorIds.AddRange(
+                SelectedAuthorIds
+            );
+
+
+            await BooksClient.UpdateAsync(
+                BookModel
+            );
+
+
+            Navigation.NavigateTo(
+                "/books"
+            );
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}

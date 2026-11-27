@@ -1,0 +1,135 @@
+﻿@page "/loans"
+
+@inject LoansGrpc.LoansGrpcClient LoansClient
+
+<PageTitle>Loans</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <h2>Loans</h2>
+
+    <a href="/loans/create"
+       class="btn btn-primary">
+
+        Add loan
+
+    </a>
+
+</div>
+
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+
+@if (Loans == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-hover bg-white">
+
+            <thead class="table-light">
+
+                <tr>
+                    <th>Reader</th>
+                    <th>Book</th>
+                    <th>Authors</th>
+                    <th>Issue date</th>
+                    <th>Return date</th>
+                    <th class="text-center">
+                        Actions
+                    </th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+            @foreach (var loan in Loans)
+            {
+                <tr>
+
+                    <td>
+                        @loan.Reader
+                    </td>
+
+                    <td>
+                        @loan.Book
+                    </td>
+
+                    <td>
+                        @string.Join(", ", loan.Authors)
+                    </td>
+
+                    <td>
+                        @loan.IssueDate
+                    </td>
+
+                    <td>
+                        @loan.ReturnDate
+                    </td>
+
+                    <td class="text-center">
+
+                        <a href="@($"/loans/edit/{loan.Id}")"
+                           class="btn btn-sm btn-outline-primary me-2">
+
+                            Edit
+
+                        </a>
+
+                        <a href="@($"/loans/delete/{loan.Id}")"
+                           class="btn btn-sm btn-outline-danger">
+
+                            Delete
+
+                        </a>
+
+                    </td>
+
+                </tr>
+            }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+
+@code {
+
+    private List<LoanMessage>? Loans;
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result =
+                await LoansClient.GetAllAsync(
+                    new EmptyRequest()
+                );
+
+
+            Loans =
+                result.Loans.ToList();
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}

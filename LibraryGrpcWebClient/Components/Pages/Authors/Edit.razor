@@ -1,0 +1,100 @@
+﻿@page "/authors/edit/{Id:int}"
+
+@rendermode InteractiveServer
+
+@inject AuthorsGrpc.AuthorsGrpcClient AuthorsClient
+@inject NavigationManager Navigation
+
+
+@if (AuthorModel != null)
+{
+    <h2>Edit author</h2>
+
+    <EditForm Model="AuthorModel"
+              OnSubmit="SaveAsync">
+
+        <div class="mb-3">
+
+            <label>Last name</label>
+
+            <InputText
+                @bind-Value="AuthorModel.LastName"
+                class="form-control" />
+
+        </div>
+
+
+        <div class="mb-3">
+
+            <label>First name</label>
+
+            <InputText
+                @bind-Value="AuthorModel.FirstName"
+                class="form-control" />
+
+        </div>
+
+
+        <div class="mb-3">
+
+            <label>Middle name</label>
+
+            <InputText
+                @bind-Value="AuthorModel.MiddleName"
+                class="form-control" />
+
+        </div>
+
+
+        <button class="btn btn-primary">
+            Save
+        </button>
+
+        <a href="/authors"
+           class="btn btn-secondary ms-2">
+            Back
+        </a>
+
+    </EditForm>
+}
+
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+
+    private AuthorMessage? AuthorModel;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthorModel =
+            await AuthorsClient.GetByIdAsync(
+                new IdRequest
+                {
+                    Id = Id
+                }
+            );
+    }
+
+
+    private async Task SaveAsync()
+    {
+        if (AuthorModel == null)
+        {
+            return;
+        }
+
+
+        await AuthorsClient.UpdateAsync(
+            AuthorModel
+        );
+
+
+        Navigation.NavigateTo(
+            "/authors"
+        );
+    }
+}

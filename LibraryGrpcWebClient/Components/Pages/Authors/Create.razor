@@ -1,0 +1,76 @@
+﻿@page "/authors/create"
+
+@rendermode InteractiveServer
+
+@inject AuthorsGrpc.AuthorsGrpcClient AuthorsClient
+@inject NavigationManager Navigation
+
+<h2>Add author</h2>
+
+
+<EditForm Model="AuthorModel"
+          OnSubmit="SaveAsync">
+
+    <div class="mb-3">
+
+        <label>Last name</label>
+
+        <InputText
+            @bind-Value="AuthorModel.LastName"
+            class="form-control" />
+
+    </div>
+
+
+    <div class="mb-3">
+
+        <label>First name</label>
+
+        <InputText
+            @bind-Value="AuthorModel.FirstName"
+            class="form-control" />
+
+    </div>
+
+
+    <div class="mb-3">
+
+        <label>Middle name</label>
+
+        <InputText
+            @bind-Value="AuthorModel.MiddleName"
+            class="form-control" />
+
+    </div>
+
+
+    <button class="btn btn-success">
+        Create
+    </button>
+
+    <a href="/authors"
+       class="btn btn-secondary ms-2">
+        Back
+    </a>
+
+</EditForm>
+
+
+@code {
+
+    private AuthorMessage AuthorModel =
+        new();
+
+
+    private async Task SaveAsync()
+    {
+        await AuthorsClient.CreateAsync(
+            AuthorModel
+        );
+
+
+        Navigation.NavigateTo(
+            "/authors"
+        );
+    }
+}

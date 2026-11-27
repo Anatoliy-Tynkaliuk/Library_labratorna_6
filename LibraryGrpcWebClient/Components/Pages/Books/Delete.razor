@@ -1,0 +1,135 @@
+﻿@page "/books/delete/{Id:int}"
+
+@rendermode InteractiveServer
+
+@inject BooksGrpc.BooksGrpcClient BooksClient
+@inject NavigationManager Navigation
+
+<PageTitle>Delete book</PageTitle>
+
+<h2 class="mb-4">
+    Delete book
+</h2>
+
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+
+@if (BookModel == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <h5>
+                Are you sure you want to delete this book?
+            </h5>
+
+            <hr />
+
+
+            <p>
+                <strong>Title:</strong>
+
+                @BookModel.Title
+            </p>
+
+
+            <p>
+                <strong>Authors:</strong>
+
+                @string.Join(", ", BookModel.Authors)
+            </p>
+
+
+            <p>
+                <strong>Price:</strong>
+
+                @BookModel.Price.ToString("0.00")
+            </p>
+
+
+            <button class="btn btn-danger"
+                    @onclick="DeleteAsync">
+
+                Delete
+
+            </button>
+
+
+            <a href="/books"
+               class="btn btn-secondary ms-2">
+
+                Cancel
+
+            </a>
+
+        </div>
+
+    </div>
+}
+
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+
+    private BookMessage? BookModel;
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            BookModel =
+                await BooksClient.GetByIdAsync(
+                    new IdRequest
+                    {
+                        Id = Id
+                    }
+                );
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+
+
+    private async Task DeleteAsync()
+    {
+        try
+        {
+            await BooksClient.DeleteAsync(
+                new IdRequest
+                {
+                    Id = Id
+                }
+            );
+
+
+            Navigation.NavigateTo(
+                "/books"
+            );
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}

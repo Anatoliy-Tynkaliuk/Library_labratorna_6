@@ -1,0 +1,123 @@
+﻿@page "/books"
+
+@inject BooksGrpc.BooksGrpcClient BooksClient
+
+<PageTitle>Books</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <h2>Books</h2>
+
+    <a href="/books/create"
+       class="btn btn-primary">
+        Add book
+    </a>
+
+</div>
+
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+
+@if (Books == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-hover bg-white">
+
+            <thead class="table-light">
+
+                <tr>
+                    <th>Title</th>
+                    <th>Authors</th>
+                    <th>Price</th>
+                    <th class="text-center">
+                        Actions
+                    </th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+            @foreach (var book in Books)
+            {
+                <tr>
+
+                    <td>
+                        @book.Title
+                    </td>
+
+                    <td>
+                        @string.Join(", ", book.Authors)
+                    </td>
+
+                    <td>
+                        @book.Price.ToString("0.00")
+                    </td>
+
+                    <td class="text-center">
+
+                        <a href="@($"/books/edit/{book.Id}")"
+                           class="btn btn-sm btn-outline-primary me-2">
+
+                            Edit
+
+                        </a>
+
+                        <a href="@($"/books/delete/{book.Id}")"
+                           class="btn btn-sm btn-outline-danger">
+
+                            Delete
+
+                        </a>
+
+                    </td>
+
+                </tr>
+            }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+
+@code {
+
+    private List<BookMessage>? Books;
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result =
+                await BooksClient.GetAllAsync(
+                    new EmptyRequest()
+                );
+
+
+            Books =
+                result.Books.ToList();
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}

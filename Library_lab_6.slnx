@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LibraryGrpcServer/LibraryGrpcServer.csproj" />
+  <Project Path="LibraryGrpcWebClient/LibraryGrpcWebClient.csproj" Id="f6c32dbb-e7e0-44b7-81b4-6fbad08754c7" />
+</Solution>

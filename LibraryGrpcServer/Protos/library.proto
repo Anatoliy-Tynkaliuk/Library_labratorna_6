@@ -1,0 +1,185 @@
+﻿syntax = "proto3";
+option csharp_namespace = "LibraryGrpc";
+package library;
+
+message EmptyRequest {
+}
+
+message IdRequest {
+  int32 id = 1;
+}
+
+message OperationReply {
+  bool success = 1;
+  string message = 2;
+}
+
+message ReaderMessage {
+
+  int32 id = 1;
+
+  string last_name = 2;
+
+  string first_name = 3;
+
+  string middle_name = 4;
+
+  string address = 5;
+
+  string phone = 6;
+
+  string birth_date = 7;
+
+  string library_card_number = 8;
+}
+
+
+message ReaderListReply {
+
+  repeated ReaderMessage readers = 1;
+
+}
+
+
+service ReadersGrpc {
+
+  rpc GetAll (EmptyRequest)
+      returns (ReaderListReply);
+
+  rpc GetById (IdRequest)
+      returns (ReaderMessage);
+
+  rpc Create (ReaderMessage)
+      returns (ReaderMessage);
+
+  rpc Update (ReaderMessage)
+      returns (OperationReply);
+
+  rpc Delete (IdRequest)
+      returns (OperationReply);
+}
+
+message AuthorMessage {
+
+  int32 id = 1;
+
+  string last_name = 2;
+
+  string first_name = 3;
+
+  string middle_name = 4;
+
+}
+
+
+message AuthorListReply {
+
+  repeated AuthorMessage authors = 1;
+
+}
+
+
+service AuthorsGrpc {
+
+  rpc GetAll (EmptyRequest)
+      returns (AuthorListReply);
+
+  rpc GetById (IdRequest)
+      returns (AuthorMessage);
+
+  rpc Create (AuthorMessage)
+      returns (AuthorMessage);
+
+  rpc Update (AuthorMessage)
+      returns (OperationReply);
+
+  rpc Delete (IdRequest)
+      returns (OperationReply);
+}
+
+
+message BookMessage {
+
+  int32 id = 1;
+
+  string title = 2;
+
+  double price = 3;
+
+  repeated int32 author_ids = 4;
+
+  repeated string authors = 5;
+
+}
+
+
+message BookListReply {
+
+  repeated BookMessage books = 1;
+
+}
+
+
+service BooksGrpc {
+
+  rpc GetAll (EmptyRequest)
+      returns (BookListReply);
+
+  rpc GetById (IdRequest)
+      returns (BookMessage);
+
+  rpc Create (BookMessage)
+      returns (BookMessage);
+
+  rpc Update (BookMessage)
+      returns (OperationReply);
+
+  rpc Delete (IdRequest)
+      returns (OperationReply);
+}
+
+message LoanMessage {
+
+  int32 id = 1;
+
+  int32 reader_id = 2;
+
+  int32 book_id = 3;
+
+  string reader = 4;
+
+  string book = 5;
+
+  repeated string authors = 6;
+
+  string issue_date = 7;
+
+  string return_date = 8;
+
+}
+
+
+message LoanListReply {
+
+  repeated LoanMessage loans = 1;
+
+}
+
+
+service LoansGrpc {
+
+  rpc GetAll (EmptyRequest)
+      returns (LoanListReply);
+
+  rpc GetById (IdRequest)
+      returns (LoanMessage);
+
+  rpc Create (LoanMessage)
+      returns (LoanMessage);
+
+  rpc Update (LoanMessage)
+      returns (OperationReply);
+
+  rpc Delete (IdRequest)
+      returns (OperationReply);
+}

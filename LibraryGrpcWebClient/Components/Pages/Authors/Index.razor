@@ -1,0 +1,82 @@
+﻿@page "/authors"
+
+@inject AuthorsGrpc.AuthorsGrpcClient AuthorsClient
+
+<PageTitle>Authors</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <h2>Authors</h2>
+
+    <a href="/authors/create"
+       class="btn btn-primary">
+        Add author
+    </a>
+
+</div>
+
+
+<table class="table table-bordered table-hover bg-white">
+
+    <thead class="table-light">
+
+        <tr>
+            <th>Last name</th>
+            <th>First name</th>
+            <th>Middle name</th>
+            <th class="text-center">Actions</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+    @foreach (var author in Authors)
+    {
+        <tr>
+
+            <td>@author.LastName</td>
+
+            <td>@author.FirstName</td>
+
+            <td>@author.MiddleName</td>
+
+            <td class="text-center">
+
+                <a href="@($"/authors/edit/{author.Id}")"
+                   class="btn btn-sm btn-outline-primary me-2">
+                    Edit
+                </a>
+
+                <a href="@($"/authors/delete/{author.Id}")"
+                   class="btn btn-sm btn-outline-danger">
+                    Delete
+                </a>
+
+            </td>
+
+        </tr>
+    }
+
+    </tbody>
+
+</table>
+
+
+@code {
+
+    private List<AuthorMessage> Authors = new();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result =
+            await AuthorsClient.GetAllAsync(
+                new EmptyRequest()
+            );
+
+
+        Authors =
+            result.Authors.ToList();
+    }
+}

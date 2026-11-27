@@ -1,0 +1,149 @@
+﻿@page "/loans/delete/{Id:int}"
+
+@rendermode InteractiveServer
+
+@inject LoansGrpc.LoansGrpcClient LoansClient
+@inject NavigationManager Navigation
+
+<PageTitle>Delete loan</PageTitle>
+
+<h2 class="mb-4">
+    Delete loan
+</h2>
+
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+
+@if (LoanModel == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <h5>
+                Are you sure you want to delete this loan?
+            </h5>
+
+            <hr />
+
+
+            <p>
+                <strong>Reader:</strong>
+
+                @LoanModel.Reader
+            </p>
+
+
+            <p>
+                <strong>Book:</strong>
+
+                @LoanModel.Book
+            </p>
+
+
+            <p>
+                <strong>Authors:</strong>
+
+                @string.Join(", ", LoanModel.Authors)
+            </p>
+
+
+            <p>
+                <strong>Issue date:</strong>
+
+                @LoanModel.IssueDate
+            </p>
+
+
+            <p>
+                <strong>Return date:</strong>
+
+                @LoanModel.ReturnDate
+            </p>
+
+
+            <button class="btn btn-danger"
+                    @onclick="DeleteAsync">
+
+                Delete
+
+            </button>
+
+
+            <a href="/loans"
+               class="btn btn-secondary ms-2">
+
+                Cancel
+
+            </a>
+
+        </div>
+
+    </div>
+}
+
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+
+    private LoanMessage? LoanModel;
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            LoanModel =
+                await LoansClient.GetByIdAsync(
+                    new IdRequest
+                    {
+                        Id = Id
+                    }
+                );
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+
+
+    private async Task DeleteAsync()
+    {
+        try
+        {
+            await LoansClient.DeleteAsync(
+                new IdRequest
+                {
+                    Id = Id
+                }
+            );
+
+
+            Navigation.NavigateTo(
+                "/loans"
+            );
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}

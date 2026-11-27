@@ -1,0 +1,286 @@
+﻿@page "/loans/edit/{Id:int}"
+
+@rendermode InteractiveServer
+
+@inject LoansGrpc.LoansGrpcClient LoansClient
+@inject ReadersGrpc.ReadersGrpcClient ReadersClient
+@inject BooksGrpc.BooksGrpcClient BooksClient
+@inject NavigationManager Navigation
+
+<PageTitle>Edit loan</PageTitle>
+
+<h2 class="mb-4">
+    Edit loan
+</h2>
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+@if (LoanModel == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <EditForm Model="LoanModel"
+                      OnSubmit="SaveAsync">
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Reader
+                    </label>
+
+                    <InputSelect
+                        @bind-Value="LoanModel.ReaderId"
+                        class="form-select">
+
+                        @foreach (var reader in Readers)
+                        {
+                            <option value="@reader.Id">
+
+                                @reader.LastName
+                                @reader.FirstName
+
+                            </option>
+                        }
+
+                    </InputSelect>
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Book
+                    </label>
+
+                    <InputSelect
+                        @bind-Value="LoanModel.BookId"
+                        class="form-select">
+
+                        @foreach (var book in Books)
+                        {
+                            <option value="@book.Id">
+
+                                @book.Title
+
+                            </option>
+                        }
+
+                    </InputSelect>
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Issue date
+                    </label>
+
+                    <InputDate
+                        @bind-Value="IssueDate"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Return date
+                    </label>
+
+                    <InputDate
+                        @bind-Value="ReturnDate"
+                        class="form-control" />
+
+                </div>
+
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Save
+
+                </button>
+
+                <a href="/loans"
+                   class="btn btn-secondary ms-2">
+
+                    Back
+
+                </a>
+
+            </EditForm>
+
+        </div>
+
+    </div>
+}
+
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+
+    private LoanMessage? LoanModel;
+
+
+    private DateTime IssueDate =
+        DateTime.Today;
+
+
+    private DateTime ReturnDate =
+        DateTime.Today.AddDays(14);
+
+
+    private List<ReaderMessage> Readers =
+        new();
+
+
+    private List<BookMessage> Books =
+        new();
+
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            LoanModel =
+                await LoansClient.GetByIdAsync(
+                    new IdRequest
+                    {
+                        Id = Id
+                    }
+                );
+
+
+            if (DateTime.TryParse(
+                    LoanModel.IssueDate,
+                    out var parsedIssueDate))
+            {
+                IssueDate =
+                    parsedIssueDate;
+            }
+
+
+            if (DateTime.TryParse(
+                    LoanModel.ReturnDate,
+                    out var parsedReturnDate))
+            {
+                ReturnDate =
+                    parsedReturnDate;
+            }
+
+
+            var readersResult =
+                await ReadersClient.GetAllAsync(
+                    new EmptyRequest()
+                );
+
+
+            Readers =
+                readersResult.Readers.ToList();
+
+
+            var booksResult =
+                await BooksClient.GetAllAsync(
+                    new EmptyRequest()
+                );
+
+
+            Books =
+                booksResult.Books.ToList();
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+
+
+    private async Task SaveAsync()
+    {
+        if (LoanModel == null)
+        {
+            return;
+        }
+
+
+        ErrorMessage = null;
+
+
+        if (LoanModel.ReaderId == 0)
+        {
+            ErrorMessage =
+                "Select a reader.";
+
+            return;
+        }
+
+
+        if (LoanModel.BookId == 0)
+        {
+            ErrorMessage =
+                "Select a book.";
+
+            return;
+        }
+
+
+        if (ReturnDate < IssueDate)
+        {
+            ErrorMessage =
+                "Return date cannot be earlier than issue date.";
+
+            return;
+        }
+
+
+        try
+        {
+            LoanModel.IssueDate =
+                IssueDate.ToString(
+                    "yyyy-MM-dd"
+                );
+
+
+            LoanModel.ReturnDate =
+                ReturnDate.ToString(
+                    "yyyy-MM-dd"
+                );
+
+
+            await LoansClient.UpdateAsync(
+                LoanModel
+            );
+
+
+            Navigation.NavigateTo(
+                "/loans"
+            );
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}

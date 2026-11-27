@@ -1,0 +1,231 @@
+﻿@page "/readers/edit/{Id:int}"
+
+@rendermode InteractiveServer
+
+@inject ReadersGrpc.ReadersGrpcClient ReadersClient
+@inject NavigationManager Navigation
+
+<PageTitle>Edit reader</PageTitle>
+
+<h2 class="mb-4">
+    Edit reader
+</h2>
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+@if (ReaderModel == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <EditForm Model="ReaderModel"
+                      OnSubmit="SaveAsync">
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Last name
+                    </label>
+
+                    <InputText
+                        @bind-Value="ReaderModel.LastName"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        First name
+                    </label>
+
+                    <InputText
+                        @bind-Value="ReaderModel.FirstName"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Middle name
+                    </label>
+
+                    <InputText
+                        @bind-Value="ReaderModel.MiddleName"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Address
+                    </label>
+
+                    <InputText
+                        @bind-Value="ReaderModel.Address"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Phone
+                    </label>
+
+                    <InputText
+                        @bind-Value="ReaderModel.Phone"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Birth date
+                    </label>
+
+                    <InputDate
+                        @bind-Value="BirthDate"
+                        class="form-control" />
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Library card
+                    </label>
+
+                    <InputText
+                        @bind-Value="ReaderModel.LibraryCardNumber"
+                        class="form-control" />
+
+                </div>
+
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Save
+
+                </button>
+
+                <a href="/readers"
+                   class="btn btn-secondary ms-2">
+
+                    Back
+
+                </a>
+
+            </EditForm>
+
+        </div>
+
+    </div>
+}
+
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+
+    private ReaderMessage? ReaderModel;
+
+
+    private DateTime BirthDate =
+        DateTime.Today;
+
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            ReaderModel =
+                await ReadersClient.GetByIdAsync(
+                    new IdRequest
+                    {
+                        Id = Id
+                    }
+                );
+
+
+            if (!DateTime.TryParse(
+                    ReaderModel.BirthDate,
+                    out var parsedDate))
+            {
+                BirthDate =
+                    DateTime.Today;
+            }
+            else
+            {
+                BirthDate =
+                    parsedDate;
+            }
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+
+
+    private async Task SaveAsync()
+    {
+        if (ReaderModel == null)
+        {
+            return;
+        }
+
+
+        ErrorMessage = null;
+
+
+        try
+        {
+            ReaderModel.BirthDate =
+                BirthDate.ToString(
+                    "yyyy-MM-dd"
+                );
+
+
+            await ReadersClient.UpdateAsync(
+                ReaderModel
+            );
+
+
+            Navigation.NavigateTo(
+                "/readers"
+            );
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}

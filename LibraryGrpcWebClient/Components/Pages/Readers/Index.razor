@@ -1,0 +1,127 @@
+﻿@page "/readers"
+
+@inject ReadersGrpc.ReadersGrpcClient ReadersClient
+
+<PageTitle>Readers</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <h2>Readers</h2>
+
+    <a href="/readers/create"
+       class="btn btn-primary">
+        Add reader
+    </a>
+
+</div>
+
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+
+
+@if (Readers == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-hover bg-white">
+
+            <thead class="table-light">
+
+                <tr>
+                    <th>Last name</th>
+                    <th>First name</th>
+                    <th>Middle name</th>
+                    <th>Address</th>
+                    <th>Phone</th>
+                    <th>Birth date</th>
+                    <th>Card</th>
+                    <th class="text-center">
+                        Actions
+                    </th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var reader in Readers)
+                {
+                    <tr>
+
+                        <td>@reader.LastName</td>
+
+                        <td>@reader.FirstName</td>
+
+                        <td>@reader.MiddleName</td>
+
+                        <td>@reader.Address</td>
+
+                        <td>@reader.Phone</td>
+
+                        <td>@reader.BirthDate</td>
+
+                        <td>
+                            @reader.LibraryCardNumber
+                        </td>
+
+                        <td class="text-center">
+
+                            <a href="@($"/readers/edit/{reader.Id}")"
+                               class="btn btn-sm btn-outline-primary me-2">
+                                Edit
+                            </a>
+
+                            <a href="@($"/readers/delete/{reader.Id}")"
+                               class="btn btn-sm btn-outline-danger">
+                                Delete
+                            </a>
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+
+@code {
+
+    private List<ReaderMessage>? Readers;
+
+    private string? ErrorMessage;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result =
+                await ReadersClient.GetAllAsync(
+                    new EmptyRequest()
+                );
+
+
+            Readers =
+                result.Readers.ToList();
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage =
+                ex.Status.Detail;
+        }
+    }
+}
